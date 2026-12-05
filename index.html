@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control ESP32</title>
+<style>
+ body{font-family:Arial;text-align:center;background:#1e1e2f;color:#fff;padding:40px 20px}
+ button{font-size:1.5em;padding:20px 40px;margin:8px;border:0;border-radius:16px;color:#fff;background:#3498db}
+ #led{font-size:1.6em;font-weight:bold;margin:20px}
+ #sip{font-size:4em;font-weight:bold;color:#f1c40f}
+ #con{font-size:.9em;color:#888}
+</style></head><body>
+<h1>Control ESP32</h1>
+<div id="con">Conectando...</div>
+<div id="led">LED: ?</div>
+<button onclick="enviar('led/set','TOGGLE')">ENCENDER / APAGAR</button>
+<div style="margin-top:30px;color:#aaa">Eventos SIP</div>
+<div id="sip">-</div>
+<button onclick="enviar('sip/reset','1')" style="font-size:1em;background:#555">Reiniciar</button>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+ const BASE = "sip_hoxo54_x7k2q9";   
+ const c = mqtt.connect("wss://broker.hivemq.com:8884/mqtt");
+ c.on("connect", () => {
+   document.getElementById("con").textContent = "Conectado al broker";
+   c.subscribe([BASE+"/led/state", BASE+"/sip", BASE+"/status"]);
+ });
+ c.on("message", (t, m) => {
+   m = m.toString();
+   if (t.endsWith("/led/state")) {
+     const l = document.getElementById("led");
+     l.textContent = "LED: " + (m === "ON" ? "ENCENDIDO" : "APAGADO");
+     l.style.color = m === "ON" ? "#2ecc71" : "#e74c3c";
+   } else if (t.endsWith("/sip")) {
+     document.getElementById("sip").textContent = m;
+   } else if (t.endsWith("/status")) {
+     document.getElementById("con").textContent = "ESP32: " + m;
+   }
+ });
+ function enviar(sub, msg){ c.publish(BASE + "/" + sub, msg); }
+</script></body></html>
